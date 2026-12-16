@@ -5,9 +5,11 @@ declare(strict_types=1);
 namespace AsimCreative\HealthEndpoint;
 
 use AsimCreative\HealthEndpoint\Console\HeartbeatCommand;
+use AsimCreative\HealthEndpoint\Http\HealthController;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Contracts\Config\Repository as Config;
 use Illuminate\Contracts\Foundation\Application;
+use Illuminate\Support\Facades\Route;
 use Illuminate\Support\ServiceProvider;
 
 final class HealthEndpointServiceProvider extends ServiceProvider
@@ -56,6 +58,8 @@ final class HealthEndpointServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
+        $this->registerRoutes();
+
         if ($this->app->runningInConsole()) {
             $this->publishes([
                 __DIR__.'/../config/health.php' => $this->app->configPath('health.php'),
@@ -71,5 +75,30 @@ final class HealthEndpointServiceProvider extends ServiceProvider
                 }
             });
         }
+    }
+
+    private function registerRoutes(): void
+    {
+        $config = $this->app->make(Config::class);
+
+        if (! (bool) $config->get('health.route.enabled', true) || $this->app->routesAreCached()) {
+            return;
+        }
+
+        $path = trim((string) $config->get('health.route.path', 'health'), '/');
+        $name = (string) $config->get('health.route.name', 'health');
+        $groups = array_map('strval', array_keys((array) $config->get('health.groups', [])));
+
+        Route::middleware((array) $config->get('health.route.middleware', []))->group(
+            static function () use ($path, $name, $groups): void {
+                Route::get($path, HealthController::class)->name($name);
+
+                if ($groups !== []) {
+                    Route::get($path.'/{group}', HealthController::class)
+                        ->where('group', implode('|', array_map(static fn (string $g): string => preg_quote($g, '/'), $groups)))
+                        ->name($name.'.group');
+                }
+            },
+        );
     }
 }
