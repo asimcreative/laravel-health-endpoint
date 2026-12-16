@@ -29,6 +29,17 @@ final class HealthEndpointServiceProvider extends ServiceProvider
             );
         });
 
+        $this->app->bind(ReportCache::class, static function (Application $app): ReportCache {
+            $config = $app->make(Config::class);
+
+            return new ReportCache(
+                $app->make('cache'),
+                (int) $config->get('health.cache.ttl', 0),
+                $config->get('health.cache.store'),
+                (string) $config->get('health.cache.prefix', 'health:report:'),
+            );
+        });
+
         $this->app->bind(DetailsGate::class, static function (Application $app): DetailsGate {
             $config = $app->make(Config::class);
             $ips = $config->get('health.details.allowed_ips', []);

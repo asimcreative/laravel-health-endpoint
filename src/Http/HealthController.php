@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace AsimCreative\HealthEndpoint\Http;
 
 use AsimCreative\HealthEndpoint\HealthChecker;
+use AsimCreative\HealthEndpoint\ReportCache;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -13,6 +14,7 @@ final class HealthController
     public function __construct(
         private readonly HealthChecker $checker,
         private readonly DetailsGate $gate,
+        private readonly ReportCache $cache,
     ) {
     }
 
@@ -24,7 +26,7 @@ final class HealthController
             abort(404);
         }
 
-        $report = $this->checker->run($group);
+        $report = $this->cache->remember($group, fn () => $this->checker->run($group));
 
         return new JsonResponse(
             $report->toArray($this->gate->allows($request)),
