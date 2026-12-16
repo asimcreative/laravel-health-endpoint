@@ -12,6 +12,7 @@ final class HealthController
 {
     public function __construct(
         private readonly HealthChecker $checker,
+        private readonly DetailsGate $gate,
     ) {
     }
 
@@ -26,7 +27,7 @@ final class HealthController
         $report = $this->checker->run($group);
 
         return new JsonResponse(
-            $report->toArray(),
+            $report->toArray($this->gate->allows($request)),
             $report->isHealthy() ? 200 : 503,
             [
                 'Cache-Control' => 'no-store, no-cache, must-revalidate, max-age=0',

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace AsimCreative\HealthEndpoint;
 
 use AsimCreative\HealthEndpoint\Console\HeartbeatCommand;
+use AsimCreative\HealthEndpoint\Http\DetailsGate;
 use AsimCreative\HealthEndpoint\Http\HealthController;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Contracts\Config\Repository as Config;
@@ -25,6 +26,17 @@ final class HealthEndpointServiceProvider extends ServiceProvider
                 $app->make('cache'),
                 $config->get('health.scheduler.store'),
                 (string) $config->get('health.scheduler.key', SchedulerHeartbeat::DEFAULT_KEY),
+            );
+        });
+
+        $this->app->bind(DetailsGate::class, static function (Application $app): DetailsGate {
+            $config = $app->make(Config::class);
+            $ips = $config->get('health.details.allowed_ips', []);
+
+            return new DetailsGate(
+                (bool) $config->get('health.details.enabled', true),
+                $config->get('health.details.token') !== null ? (string) $config->get('health.details.token') : null,
+                array_values(array_map('strval', is_string($ips) ? explode(',', $ips) : (array) $ips)),
             );
         });
 
