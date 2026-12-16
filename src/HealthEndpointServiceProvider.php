@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace AsimCreative\HealthEndpoint;
 
+use AsimCreative\HealthEndpoint\Console\HealthCheckCommand;
 use AsimCreative\HealthEndpoint\Console\HeartbeatCommand;
 use AsimCreative\HealthEndpoint\Http\DetailsGate;
 use AsimCreative\HealthEndpoint\Http\HealthController;
@@ -89,6 +90,7 @@ final class HealthEndpointServiceProvider extends ServiceProvider
             ], 'health-config');
 
             $this->commands([
+                HealthCheckCommand::class,
                 HeartbeatCommand::class,
             ]);
 
