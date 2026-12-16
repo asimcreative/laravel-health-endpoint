@@ -105,21 +105,25 @@ return [
     |--------------------------------------------------------------------------
     |
     | Everyone receives the overall status and the HTTP code (200 or 503), so
-    | load balancers keep working. Per-check details are shown only when the
-    | request is allowed:
+    | load balancers keep working. Per-check details are private by default
+    | and are shown only when the request:
     |
-    |  - no token and no IPs configured: details are public,
-    |  - otherwise: the request must send the token (X-Health-Token header or
-    |    ?token= query string) OR come from an allowed IP / CIDR range.
+    |  - sends the token (X-Health-Token header, Bearer token or ?token=), OR
+    |  - comes from an allowed IP / CIDR range, OR
+    |  - has a signed-in user who passes the "gate" ability (add "web" or your
+    |    auth middleware to route.middleware so the user is resolved).
     |
-    | Set "enabled" to false to never show details over HTTP.
+    | Set "public" to true to show details to everyone (not recommended in
+    | production). Set "enabled" to false to never show details over HTTP.
     |
     */
 
     'details' => [
         'enabled' => env('HEALTH_DETAILS_ENABLED', true),
+        'public' => env('HEALTH_DETAILS_PUBLIC', false),
         'token' => env('HEALTH_TOKEN'),
         'allowed_ips' => array_filter(explode(',', (string) env('HEALTH_ALLOWED_IPS', ''))),
+        'gate' => env('HEALTH_DETAILS_GATE'),
         'expose_exception_messages' => env('HEALTH_EXPOSE_EXCEPTIONS', false),
     ],
 
@@ -128,13 +132,15 @@ return [
     | Result caching
     |--------------------------------------------------------------------------
     |
-    | Keep results for N seconds so frequent monitor hits do not hammer the
-    | database. 0 disables caching. The artisan command never uses the cache.
+    | Keep results for N seconds so frequent monitor hits (or anyone calling
+    | the public URL in a loop) do not hammer the database. The default is a
+    | short 10 seconds; 0 disables caching. The artisan command never uses
+    | the cache.
     |
     */
 
     'cache' => [
-        'ttl' => (int) env('HEALTH_CACHE_TTL', 0),
+        'ttl' => (int) env('HEALTH_CACHE_TTL', 10),
         'store' => env('HEALTH_CACHE_STORE'),
         'prefix' => 'health:report:',
     ],

@@ -4,6 +4,21 @@ All notable changes to this package are documented in this file.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 and the project uses [Semantic Versioning](https://semver.org/).
 
+## 1.0.1 - 2026-12-16
+
+### Security
+
+- Per-check details are no longer public when no token or IP allowlist is configured. Anonymous callers get only `status`, `group` and `checked_at` (with the real 200/503 code) unless `details.public` (`HEALTH_DETAILS_PUBLIC`) is set to true on purpose.
+
+### Added
+
+- `details.gate` (`HEALTH_DETAILS_GATE`): signed-in users who pass this gate ability see the details.
+
+### Changed
+
+- HTTP results are now cached for 10 seconds by default (`HEALTH_CACHE_TTL`, 0 turns caching off) so repeated hits on the public URL do not run every check each time. The artisan command still never uses the cache.
+- README: install from GitHub through a Composer VCS repository (the package is not on Packagist yet); removed the Packagist badges.
+
 ## 1.0.0 - 2026-12-16
 
 ### Added

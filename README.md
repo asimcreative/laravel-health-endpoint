@@ -1,8 +1,6 @@
 # Laravel Health Endpoint
 
-[![Latest Version on Packagist](https://img.shields.io/packagist/v/asimcreative/laravel-health-endpoint.svg?style=flat-square)](https://packagist.org/packages/asimcreative/laravel-health-endpoint)
-[![Total Downloads](https://img.shields.io/packagist/dt/asimcreative/laravel-health-endpoint.svg?style=flat-square)](https://packagist.org/packages/asimcreative/laravel-health-endpoint)
-[![PHP Version](https://img.shields.io/packagist/php-v/asimcreative/laravel-health-endpoint.svg?style=flat-square)](https://packagist.org/packages/asimcreative/laravel-health-endpoint)
+[![PHP Version](https://img.shields.io/badge/php-8.2%2B-777BB4.svg?style=flat-square&logo=php&logoColor=white)](https://www.php.net)
 [![Laravel](https://img.shields.io/badge/Laravel-12%20%7C%2013-FF2D20.svg?style=flat-square&logo=laravel&logoColor=white)](https://laravel.com)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg?style=flat-square)](LICENSE)
 
@@ -12,7 +10,9 @@ Returning `200 OK` from a route that does nothing tells you the web server is
 up, not that your app works. This package runs real checks (database, cache,
 queue backlog, storage, free disk space, scheduler heartbeat and anything
 custom you add) and answers with a small JSON report and the right HTTP code:
-`200` when healthy, `503` when something is broken.
+`200` when healthy, `503` when something is broken. Anonymous callers get only
+`status`, `group` and `checked_at`; the per-check details below are shown to
+requests with the token, from an allowed IP, or passing a gate ability.
 
 ```json
 {
@@ -35,8 +35,8 @@ custom you add) and answers with a small JSON report and the right HTTP code:
   (Kubernetes readiness/liveness style). Add your own groups in config.
 - Per-check status (`ok`, `warning`, `failed`, `skipped`), message, metadata and duration in milliseconds.
 - `200` for `ok` and `warning`, `503` for `failed`.
-- Optional token or IP/CIDR allowlist: anonymous callers only see the overall status.
-- Optional result caching for N seconds so a monitor hitting you every 10 seconds does not hammer the database.
+- Per-check details are private by default: anonymous callers only see the overall status. Unlock them with a token, an IP/CIDR allowlist or a gate ability.
+- Results are cached for 10 seconds by default (configurable, 0 turns it off), so a monitor or anyone else hitting the URL in a loop does not hammer the database.
 - `php artisan health:check` prints a table and exits non-zero on failure, handy for deploy scripts and cron.
 - Custom checks through a one-method contract, or a closure.
 
@@ -48,8 +48,11 @@ custom you add) and answers with a small JSON report and the right HTTP code:
 ## Installation
 
 ```bash
-composer require asimcreative/laravel-health-endpoint
+composer config repositories.laravel-health-endpoint vcs https://github.com/asimcreative/laravel-health-endpoint
+composer require asimcreative/laravel-health-endpoint:^1.0
 ```
+
+Not on Packagist yet, so Composer installs it straight from GitHub.
 
 The service provider is auto-discovered. Publish the config if you want to change the defaults:
 
@@ -69,9 +72,11 @@ All options live in `config/health.php`. The most common ones can be set from `.
 | `HEALTH_ROUTE_PATH` | `health` | Base path, e.g. `up` gives `/up`, `/up/ready`. |
 | `HEALTH_TOKEN` | _(none)_ | Token required to see per-check details. |
 | `HEALTH_ALLOWED_IPS` | _(none)_ | Comma separated IPs or CIDR ranges that may see details. |
+| `HEALTH_DETAILS_GATE` | _(none)_ | Gate ability; signed-in users who pass it see details. |
+| `HEALTH_DETAILS_PUBLIC` | `false` | Show per-check details to everyone (not recommended in production). |
 | `HEALTH_DETAILS_ENABLED` | `true` | Set `false` to never show details over HTTP. |
 | `HEALTH_EXPOSE_EXCEPTIONS` | `false` | Show exception messages from failing checks. |
-| `HEALTH_CACHE_TTL` | `0` | Seconds to cache results (0 = off). |
+| `HEALTH_CACHE_TTL` | `10` | Seconds to cache HTTP results (0 = off). |
 | `HEALTH_CACHE_STORE` | default store | Cache store for cached results. |
 | `HEALTH_QUEUE_CHECK` | `true` | Enable the queue backlog check. |
 | `HEALTH_QUEUE_MAX_SIZE` | `1000` | Fail when a queue holds more jobs than this. |
@@ -263,10 +268,20 @@ any `warning` makes it `warning`; `skipped` checks are ignored.
 
 ## Security notes
 
-- **Details are public until you configure protection.** Set `HEALTH_TOKEN`
-  and/or `HEALTH_ALLOWED_IPS` in production. Unauthorised callers then receive
-  only `status`, `group` and `checked_at`, together with the real HTTP code,
-  so load balancers keep working without a token.
+- **Details are private by default.** Callers without access receive only
+  `status`, `group` and `checked_at`, together with the real HTTP code, so
+  load balancers keep working without a token. To see details, set
+  `HEALTH_TOKEN`, `HEALTH_ALLOWED_IPS` and/or `HEALTH_DETAILS_GATE`. The gate
+  ability is checked for the signed-in user, so add `web` (or your API auth
+  middleware) to `route.middleware` when you use it:
+
+  ```php
+  // AppServiceProvider::boot()
+  Gate::define('viewHealthDetails', fn ($user) => $user->is_admin);
+  ```
+
+  `HEALTH_DETAILS_PUBLIC=true` shows details to everyone; use it only on
+  local or private networks.
 - The token is compared with `hash_equals()`. It is accepted from the
   `X-Health-Token` header, a `Bearer` token, or `?token=`. Prefer the header:
   query strings end up in access logs.
@@ -276,8 +291,8 @@ any `warning` makes it `warning`; `skipped` checks are ignored.
 - Exception messages can contain host names or credentials, so by default a
   check that throws reports only the exception class. Turn on
   `HEALTH_EXPOSE_EXCEPTIONS` only when details are protected.
-- Use `route.middleware` (for example `throttle:60,1`) if the endpoint is
-  public and you have expensive custom checks, or enable result caching.
+- HTTP results are cached for 10 seconds by default. Use `route.middleware`
+  (for example `throttle:60,1`) as well if you have expensive custom checks.
 - The storage check writes and deletes files under `.health/` on the
   configured disks; make sure that does not trigger anything (e.g. an upload
   listener on a bucket).
