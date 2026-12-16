@@ -24,6 +24,7 @@ final class ResultCachingTest extends TestCase
         parent::setUp();
 
         Storage::fake('local');
+        $this->app['config']->set('health.details.public', true);
 
         $this->app->make(HealthChecker::class)->register('counter', function (): CheckResult {
             $this->runs++;
@@ -32,8 +33,23 @@ final class ResultCachingTest extends TestCase
         });
     }
 
-    public function test_results_are_not_cached_by_default(): void
+    public function test_results_are_cached_for_ten_seconds_by_default(): void
     {
+        $this->getJson('/health')->assertJsonPath('cached', false);
+        $this->getJson('/health')->assertJsonPath('cached', true);
+
+        $this->assertSame(1, $this->runs);
+
+        $this->travel(11)->seconds();
+        $this->getJson('/health')->assertJsonPath('cached', false);
+
+        $this->assertSame(2, $this->runs);
+    }
+
+    public function test_a_ttl_of_zero_turns_caching_off(): void
+    {
+        $this->app['config']->set('health.cache.ttl', 0);
+
         $this->getJson('/health')->assertJsonPath('cached', false);
         $this->getJson('/health')->assertJsonPath('cached', false);
 

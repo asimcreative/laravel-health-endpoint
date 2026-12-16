@@ -9,6 +9,7 @@ use AsimCreative\HealthEndpoint\Console\HeartbeatCommand;
 use AsimCreative\HealthEndpoint\Http\DetailsGate;
 use AsimCreative\HealthEndpoint\Http\HealthController;
 use Illuminate\Console\Scheduling\Schedule;
+use Illuminate\Contracts\Auth\Access\Gate;
 use Illuminate\Contracts\Config\Repository as Config;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Support\Facades\Route;
@@ -35,7 +36,7 @@ final class HealthEndpointServiceProvider extends ServiceProvider
 
             return new ReportCache(
                 $app->make('cache'),
-                (int) $config->get('health.cache.ttl', 0),
+                (int) $config->get('health.cache.ttl', 10),
                 $config->get('health.cache.store'),
                 (string) $config->get('health.cache.prefix', 'health:report:'),
             );
@@ -49,6 +50,9 @@ final class HealthEndpointServiceProvider extends ServiceProvider
                 (bool) $config->get('health.details.enabled', true),
                 $config->get('health.details.token') !== null ? (string) $config->get('health.details.token') : null,
                 array_values(array_map('strval', is_string($ips) ? explode(',', $ips) : (array) $ips)),
+                (bool) $config->get('health.details.public', false),
+                $config->get('health.details.gate') !== null ? (string) $config->get('health.details.gate') : null,
+                $app->bound(Gate::class) ? $app->make(Gate::class) : null,
             );
         });
 

@@ -7,6 +7,8 @@ namespace AsimCreative\HealthEndpoint\Tests\Feature\Http;
 use AsimCreative\HealthEndpoint\CheckResult;
 use AsimCreative\HealthEndpoint\HealthChecker;
 use AsimCreative\HealthEndpoint\Tests\TestCase;
+use Illuminate\Foundation\Auth\User;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Storage;
 
 final class DetailsProtectionTest extends TestCase
@@ -18,9 +20,32 @@ final class DetailsProtectionTest extends TestCase
         Storage::fake('local');
     }
 
-    public function test_details_are_public_when_nothing_is_configured(): void
+    public function test_details_are_hidden_when_nothing_is_configured(): void
     {
+        $response = $this->getJson('/health')->assertOk()->assertJsonMissingPath('checks');
+
+        $this->assertSame(['status', 'group', 'checked_at'], array_keys($response->json()));
+    }
+
+    public function test_details_can_be_made_public_on_purpose(): void
+    {
+        $this->app['config']->set('health.details.public', true);
+
         $this->getJson('/health')->assertOk()->assertJsonStructure(['checks']);
+    }
+
+    public function test_a_gate_ability_can_allow_details(): void
+    {
+        $this->app['config']->set('health.details.gate', 'viewHealthDetails');
+        Gate::define('viewHealthDetails', fn ($user) => $user->name === 'admin');
+
+        $this->getJson('/health')->assertJsonMissingPath('checks');
+
+        $this->actingAs((new User())->forceFill(['id' => 1, 'name' => 'guest']))
+            ->getJson('/health')->assertJsonMissingPath('checks');
+
+        $this->actingAs((new User())->forceFill(['id' => 2, 'name' => 'admin']))
+            ->getJson('/health')->assertJsonStructure(['checks']);
     }
 
     public function test_token_hides_details_from_anonymous_requests(): void

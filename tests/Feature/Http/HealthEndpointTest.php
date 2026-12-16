@@ -16,6 +16,10 @@ final class HealthEndpointTest extends TestCase
         parent::setUp();
 
         Storage::fake('local');
+
+        // These tests read the per-check output, so show it and run fresh.
+        $this->app['config']->set('health.details.public', true);
+        $this->app['config']->set('health.cache.ttl', 0);
     }
 
     public function test_health_returns_every_check_with_status_and_duration(): void
