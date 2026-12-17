@@ -1,5 +1,8 @@
 # Laravel Health Endpoint
 
+[![CI](https://github.com/asimcreative/laravel-health-endpoint/actions/workflows/ci.yml/badge.svg)](https://github.com/asimcreative/laravel-health-endpoint/actions/workflows/ci.yml)
+[![Latest Version](https://img.shields.io/packagist/v/asimcreative/laravel-health-endpoint.svg)](https://packagist.org/packages/asimcreative/laravel-health-endpoint)
+[![Total Downloads](https://img.shields.io/packagist/dt/asimcreative/laravel-health-endpoint.svg)](https://packagist.org/packages/asimcreative/laravel-health-endpoint)
 [![PHP Version](https://img.shields.io/badge/php-8.2%2B-777BB4.svg?style=flat-square&logo=php&logoColor=white)](https://www.php.net)
 [![Laravel](https://img.shields.io/badge/Laravel-12%20%7C%2013-FF2D20.svg?style=flat-square&logo=laravel&logoColor=white)](https://laravel.com)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg?style=flat-square)](LICENSE)
@@ -48,11 +51,8 @@ requests with the token, from an allowed IP, or passing a gate ability.
 ## Installation
 
 ```bash
-composer config repositories.laravel-health-endpoint vcs https://github.com/asimcreative/laravel-health-endpoint
-composer require asimcreative/laravel-health-endpoint:^1.0
+composer require asimcreative/laravel-health-endpoint
 ```
-
-Not on Packagist yet, so Composer installs it straight from GitHub.
 
 The service provider is auto-discovered. Publish the config if you want to change the defaults:
 
