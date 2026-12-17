@@ -1,21 +1,14 @@
-# Laravel Health Endpoint
+# Laravel Health Endpoint: health check endpoint for database, cache, queue and disk
 
-[![CI](https://github.com/asimcreative/laravel-health-endpoint/actions/workflows/ci.yml/badge.svg)](https://github.com/asimcreative/laravel-health-endpoint/actions/workflows/ci.yml)
-[![Latest Version](https://img.shields.io/packagist/v/asimcreative/laravel-health-endpoint.svg)](https://packagist.org/packages/asimcreative/laravel-health-endpoint)
-[![Total Downloads](https://img.shields.io/packagist/dt/asimcreative/laravel-health-endpoint.svg)](https://packagist.org/packages/asimcreative/laravel-health-endpoint)
-[![PHP Version](https://img.shields.io/badge/php-8.2%2B-777BB4.svg?style=flat-square&logo=php&logoColor=white)](https://www.php.net)
-[![Laravel](https://img.shields.io/badge/Laravel-12%20%7C%2013-FF2D20.svg?style=flat-square&logo=laravel&logoColor=white)](https://laravel.com)
-[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg?style=flat-square)](LICENSE)
+Laravel Health Endpoint is a free, open-source package for Laravel 12 and 13 that adds a `/health` endpoint your uptime monitor and load balancer can trust: it runs real checks (database, cache, queue backlog, storage, free disk space, scheduler heartbeat and your own) and answers with a small JSON report and `200` or `503`. It is built by [Muhammad Asim Saleem](https://www.asimsaleem.dev).
 
-**A `/health` endpoint your uptime monitor and load balancer can actually trust.**
+[![CI](https://github.com/asimcreative/laravel-health-endpoint/actions/workflows/ci.yml/badge.svg)](https://github.com/asimcreative/laravel-health-endpoint/actions/workflows/ci.yml) [![Latest Version](https://img.shields.io/packagist/v/asimcreative/laravel-health-endpoint.svg)](https://packagist.org/packages/asimcreative/laravel-health-endpoint) [![Total Downloads](https://img.shields.io/packagist/dt/asimcreative/laravel-health-endpoint.svg)](https://packagist.org/packages/asimcreative/laravel-health-endpoint) [![PHP Version](https://img.shields.io/badge/php-8.2%2B-777BB4.svg?style=flat-square&logo=php&logoColor=white)](https://www.php.net) [![Laravel](https://img.shields.io/badge/Laravel-12%20%7C%2013-FF2D20.svg?style=flat-square&logo=laravel&logoColor=white)](https://laravel.com) [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg?style=flat-square)](LICENSE)
 
-Returning `200 OK` from a route that does nothing tells you the web server is
-up, not that your app works. This package runs real checks (database, cache,
-queue backlog, storage, free disk space, scheduler heartbeat and anything
-custom you add) and answers with a small JSON report and the right HTTP code:
-`200` when healthy, `503` when something is broken. Anonymous callers get only
-`status`, `group` and `checked_at`; the per-check details below are shown to
-requests with the token, from an allowed IP, or passing a gate ability.
+```bash
+composer require asimcreative/laravel-health-endpoint
+```
+
+Returning `200 OK` from a route that does nothing tells you the web server is up, not that your app works. This package runs real checks (database, cache, queue backlog, storage, free disk space, scheduler heartbeat and anything custom you add) and answers with a small JSON report and the right HTTP code: `200` when healthy, `503` when something is broken. Anonymous callers get only `status`, `group` and `checked_at`; the per-check details below are shown to requests with the token, from an allowed IP, or passing a gate ability.
 
 ```json
 {
@@ -34,8 +27,9 @@ requests with the token, from an allowed IP, or passing a gate ability.
 }
 ```
 
-- `/health` runs every check, `/health/ready` and `/health/live` run named groups
-  (Kubernetes readiness/liveness style). Add your own groups in config.
+## Features
+
+- `/health` runs every check, `/health/ready` and `/health/live` run named groups (Kubernetes readiness/liveness style). Add your own groups in config.
 - Per-check status (`ok`, `warning`, `failed`, `skipped`), message, metadata and duration in milliseconds.
 - `200` for `ok` and `warning`, `503` for `failed`.
 - Per-check details are private by default: anonymous callers only see the overall status. Unlock them with a token, an IP/CIDR allowlist or a gate ability.
@@ -86,8 +80,7 @@ All options live in `config/health.php`. The most common ones can be set from `.
 
 ### Checks
 
-Each check is registered under a name. Array keys other than `class` and
-`enabled` are passed to the check's constructor (snake_case becomes camelCase):
+Each check is registered under a name. Array keys other than `class` and `enabled` are passed to the check's constructor (snake_case becomes camelCase):
 
 ```php
 'checks' => [
@@ -127,9 +120,7 @@ Each check is registered under a name. Array keys other than `class` and
 ],
 ```
 
-Every group key becomes a route: `/health/{group}`. `/health` always runs every
-enabled check. Keep `live` cheap; if it depends on the database, a database
-outage makes the orchestrator restart perfectly healthy web servers.
+Every group key becomes a route: `/health/{group}`. `/health` always runs every enabled check. Keep `live` cheap; if it depends on the database, a database outage makes the orchestrator restart perfectly healthy web servers.
 
 ## Built-in checks
 
@@ -144,14 +135,9 @@ outage makes the orchestrator restart perfectly healthy web servers.
 
 ### Scheduler heartbeat
 
-When `scheduler.schedule` is `true` (the default) the package adds
-`health:heartbeat` to your schedule, running every minute. Each run stores the
-current timestamp in the cache. Enable the `scheduler` check and it fails if
-the timestamp is missing or stale, which almost always means the
-`* * * * * php artisan schedule:run` cron entry is missing.
+When `scheduler.schedule` is `true` (the default) the package adds `health:heartbeat` to your schedule, running every minute. Each run stores the current timestamp in the cache. Enable the `scheduler` check and it fails if the timestamp is missing or stale, which almost always means the `* * * * * php artisan schedule:run` cron entry is missing.
 
-Use a cache store shared by every server (redis, database, memcached). With
-`file` or `array`, each machine only sees its own heartbeat.
+Use a cache store shared by every server (redis, database, memcached). With `file` or `array`, each machine only sees its own heartbeat.
 
 ## Usage
 
@@ -163,9 +149,7 @@ curl -i https://example.com/health/ready
 curl -i -H "X-Health-Token: $HEALTH_TOKEN" https://example.com/health
 ```
 
-Point your load balancer at `/health/ready` and your uptime monitor at
-`/health`. Responses always carry `Cache-Control: no-store` so proxies never
-serve a stale status.
+Point your load balancer at `/health/ready` and your uptime monitor at `/health`. Responses always carry `Cache-Control: no-store` so proxies never serve a stale status.
 
 ### Artisan
 
@@ -190,8 +174,7 @@ php artisan health:check --fail-on-warning
 Overall: OK (5 checks, 7.84 ms)
 ```
 
-Exit codes: `0` healthy, `1` failed (or warning with `--fail-on-warning`), `2` unknown group.
-The command never uses the result cache.
+Exit codes: `0` healthy, `1` failed (or warning with `--fail-on-warning`), `2` unknown group. The command never uses the result cache.
 
 ### Custom checks
 
@@ -248,8 +231,7 @@ $this->app->make(HealthChecker::class)
         : CheckResult::warning('License expired.'));
 ```
 
-A closure may also return `true` / `false`. If a check throws, it is marked
-`failed` and the runner moves on to the next check.
+A closure may also return `true` / `false`. If a check throws, it is marked `failed` and the runner moves on to the next check.
 
 ## API
 
@@ -263,39 +245,49 @@ A closure may also return `true` / `false`. If a check throws, it is marked
 | `ReportCache` | Caches reports per group; falls back to a fresh run if the cache store is down. |
 | `SchedulerHeartbeat` | `beat()`, `lastBeat()`. |
 
-Overall status rules: any `failed` check makes the report `failed`; otherwise
-any `warning` makes it `warning`; `skipped` checks are ignored.
+Overall status rules: any `failed` check makes the report `failed`; otherwise any `warning` makes it `warning`; `skipped` checks are ignored.
 
 ## Security notes
 
-- **Details are private by default.** Callers without access receive only
-  `status`, `group` and `checked_at`, together with the real HTTP code, so
-  load balancers keep working without a token. To see details, set
-  `HEALTH_TOKEN`, `HEALTH_ALLOWED_IPS` and/or `HEALTH_DETAILS_GATE`. The gate
-  ability is checked for the signed-in user, so add `web` (or your API auth
-  middleware) to `route.middleware` when you use it:
+- **Details are private by default.** Callers without access receive only `status`, `group` and `checked_at`, together with the real HTTP code, so load balancers keep working without a token. To see details, set `HEALTH_TOKEN`, `HEALTH_ALLOWED_IPS` and/or `HEALTH_DETAILS_GATE`. The gate ability is checked for the signed-in user, so add `web` (or your API auth middleware) to `route.middleware` when you use it:
 
   ```php
   // AppServiceProvider::boot()
   Gate::define('viewHealthDetails', fn ($user) => $user->is_admin);
   ```
 
-  `HEALTH_DETAILS_PUBLIC=true` shows details to everyone; use it only on
-  local or private networks.
-- The token is compared with `hash_equals()`. It is accepted from the
-  `X-Health-Token` header, a `Bearer` token, or `?token=`. Prefer the header:
-  query strings end up in access logs.
-- IP allowlisting uses `$request->ip()`. Behind a proxy or load balancer,
-  configure Laravel's trusted proxies first, otherwise every request appears
-  to come from the proxy.
-- Exception messages can contain host names or credentials, so by default a
-  check that throws reports only the exception class. Turn on
-  `HEALTH_EXPOSE_EXCEPTIONS` only when details are protected.
-- HTTP results are cached for 10 seconds by default. Use `route.middleware`
-  (for example `throttle:60,1`) as well if you have expensive custom checks.
-- The storage check writes and deletes files under `.health/` on the
-  configured disks; make sure that does not trigger anything (e.g. an upload
-  listener on a bucket).
+  `HEALTH_DETAILS_PUBLIC=true` shows details to everyone; use it only on local or private networks.
+- The token is compared with `hash_equals()`. It is accepted from the `X-Health-Token` header, a `Bearer` token, or `?token=`. Prefer the header: query strings end up in access logs.
+- IP allowlisting uses `$request->ip()`. Behind a proxy or load balancer, configure Laravel's trusted proxies first, otherwise every request appears to come from the proxy.
+- Exception messages can contain host names or credentials, so by default a check that throws reports only the exception class. Turn on `HEALTH_EXPOSE_EXCEPTIONS` only when details are protected.
+- HTTP results are cached for 10 seconds by default. Use `route.middleware` (for example `throttle:60,1`) as well if you have expensive custom checks.
+- The storage check writes and deletes files under `.health/` on the configured disks; make sure that does not trigger anything (e.g. an upload listener on a bucket).
+
+## FAQ
+
+### Is Laravel Health Endpoint free?
+
+Yes. It is open source under the MIT License and installs from Packagist with `composer require asimcreative/laravel-health-endpoint`. The service provider is auto-discovered, and `GET /health`, `/health/ready` and `/health/live` work out of the box.
+
+### Which Laravel and PHP versions are supported?
+
+Laravel 12 and 13 on PHP 8.2 or newer. CI runs the tests on PHP 8.2, 8.3 and 8.4 with Laravel 12, on PHP 8.3 and 8.4 with Laravel 13, and once with the lowest allowed dependency versions.
+
+### How is this different from Laravel's built-in `/up` route?
+
+The `/up` route only shows that the application boots. This package runs real checks against the database, cache, queue, storage, disk space and scheduler, reports each one, and returns `503` when one of them fails.
+
+### How is this different from spatie/laravel-health?
+
+Spatie's package offers more checks, notifications and a results page. This package is smaller: one JSON endpoint with groups, a `health:check` artisan command and custom checks through a one-method contract or a closure.
+
+### Does the health endpoint expose sensitive details?
+
+Not by default. Anonymous callers only get `status`, `group` and `checked_at` with the real HTTP code. Per-check details need a token, an allowed IP or a gate ability, and a check that throws reports only the exception class unless you turn on `HEALTH_EXPOSE_EXCEPTIONS`.
+
+### Can I use it for Kubernetes readiness and liveness probes?
+
+Yes. `/health/ready` and `/health/live` run named groups of checks, and you can define your own groups in `config/health.php`.
 
 ## Testing
 
