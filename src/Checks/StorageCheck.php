@@ -33,18 +33,19 @@ final class StorageCheck implements HealthCheck
 
         foreach ($names as $name) {
             $label = $name ?? 'default';
-            $disk = $this->filesystem->disk($name);
+            $disk = null;
             $path = trim($this->directory, '/').'/'.Str::random(20).'.tmp';
             $content = Str::random(32);
 
             try {
+                $disk = $this->filesystem->disk($name);
                 $written = $disk->put($path, $content);
                 $ok = $written !== false && $disk->get($path) === $content;
             } catch (Throwable) {
                 $ok = false;
             } finally {
                 try {
-                    $disk->delete($path);
+                    $disk?->delete($path);
                 } catch (Throwable) {
                     // The write already failed; nothing to clean up.
                 }

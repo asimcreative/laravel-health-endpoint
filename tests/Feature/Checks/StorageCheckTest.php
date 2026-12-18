@@ -53,4 +53,15 @@ final class StorageCheckTest extends TestCase
         $this->assertSame(Status::Failed, $result->status);
         $this->assertSame(['broken' => 'failed'], $result->meta['disks']);
     }
+
+    public function test_an_undefined_disk_is_reported_by_name_and_the_others_still_run(): void
+    {
+        Storage::fake('local');
+
+        $result = (new StorageCheck($this->app['filesystem'], ['missing', 'local']))->run();
+
+        $this->assertSame(Status::Failed, $result->status);
+        $this->assertSame(['missing' => 'failed', 'local' => 'ok'], $result->meta['disks']);
+        $this->assertSame('Could not write to disk: missing.', $result->message);
+    }
 }
