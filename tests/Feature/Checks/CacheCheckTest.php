@@ -9,6 +9,7 @@ use AsimCreative\HealthEndpoint\Status;
 use AsimCreative\HealthEndpoint\Tests\TestCase;
 use Illuminate\Cache\NullStore;
 use Illuminate\Cache\Repository;
+use Illuminate\Contracts\Cache\Store;
 
 final class CacheCheckTest extends TestCase
 {
@@ -30,6 +31,22 @@ final class CacheCheckTest extends TestCase
         $this->assertSame(Status::Failed, $result->status);
         $this->assertSame(['array' => 'ok', 'blackhole' => 'failed'], $result->meta['stores']);
         $this->assertStringContainsString('blackhole', $result->message);
+    }
+
+    public function test_a_store_that_throws_is_reported_by_name_and_the_others_still_run(): void
+    {
+        $broken = \Mockery::mock(Store::class);
+        $broken->shouldReceive('put')->andThrow(new \RuntimeException('Connection refused'));
+        $broken->shouldReceive('forget')->andThrow(new \RuntimeException('Connection refused'));
+
+        $this->app['config']->set('cache.stores.down', ['driver' => 'down']);
+        $this->app['cache']->extend('down', fn () => new Repository($broken));
+
+        $result = (new CacheCheck($this->app['cache'], ['down', 'missing', 'array']))->run();
+
+        $this->assertSame(Status::Failed, $result->status);
+        $this->assertSame(['down' => 'failed', 'missing' => 'failed', 'array' => 'ok'], $result->meta['stores']);
+        $this->assertSame('Value read back from cache did not match for: down, missing.', $result->message);
     }
 
     public function test_the_probe_key_is_removed_afterwards(): void
