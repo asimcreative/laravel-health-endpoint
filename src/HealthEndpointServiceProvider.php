@@ -100,7 +100,9 @@ final class HealthEndpointServiceProvider extends ServiceProvider
 
             $this->callAfterResolving(Schedule::class, function (Schedule $schedule): void {
                 if ((bool) $this->app->make(Config::class)->get('health.scheduler.schedule', true)) {
-                    $schedule->command('health:heartbeat')->everyMinute();
+                    // Laravel pauses scheduled commands during "php artisan down". The
+                    // heartbeat must go on, or the scheduler check fails right after "up".
+                    $schedule->command('health:heartbeat')->everyMinute()->evenInMaintenanceMode();
                 }
             });
         }
