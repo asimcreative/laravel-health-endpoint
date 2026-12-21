@@ -12,6 +12,13 @@ use DateTimeInterface;
  */
 final class Report
 {
+    /**
+     * json_encode() options for a report. A check message can hold bytes that
+     * are not valid UTF-8 (a database driver's localized error, for example);
+     * that must not replace the report with an encoding error.
+     */
+    public const JSON_OPTIONS = JSON_INVALID_UTF8_SUBSTITUTE | JSON_PARTIAL_OUTPUT_ON_ERROR;
+
     public readonly Status $status;
 
     /**
