@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace AsimCreative\HealthEndpoint\Http;
 
 use AsimCreative\HealthEndpoint\HealthChecker;
+use AsimCreative\HealthEndpoint\Report;
 use AsimCreative\HealthEndpoint\ReportCache;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -34,6 +35,7 @@ final class HealthController
             [
                 'Cache-Control' => 'no-store, no-cache, must-revalidate, max-age=0',
             ],
+            Report::JSON_OPTIONS,
         );
     }
 }

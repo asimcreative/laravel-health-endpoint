@@ -54,6 +54,16 @@ final class HealthEndpointTest extends TestCase
             ->assertJsonPath('checks.payments.message', 'Gateway down');
     }
 
+    public function test_a_message_that_is_not_utf8_still_gives_a_report(): void
+    {
+        $this->app->make(HealthChecker::class)->register('legacy', fn () => CheckResult::failed("Verbindung verweigert f\xFCr Host", ['load' => NAN]));
+
+        $this->getJson('/health')
+            ->assertStatus(503)
+            ->assertJsonPath('status', 'failed')
+            ->assertJsonPath('checks.legacy.message', "Verbindung verweigert f\u{FFFD}r Host");
+    }
+
     public function test_warning_still_returns_200(): void
     {
         $this->app->make(HealthChecker::class)->register('disk', fn () => CheckResult::warning('Low'));

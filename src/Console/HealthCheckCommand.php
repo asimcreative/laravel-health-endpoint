@@ -6,6 +6,7 @@ namespace AsimCreative\HealthEndpoint\Console;
 
 use AsimCreative\HealthEndpoint\CheckOutcome;
 use AsimCreative\HealthEndpoint\HealthChecker;
+use AsimCreative\HealthEndpoint\Report;
 use AsimCreative\HealthEndpoint\Status;
 use Illuminate\Console\Command;
 use InvalidArgumentException;
@@ -38,7 +39,7 @@ final class HealthCheckCommand extends Command
         }
 
         if ((bool) $this->option('json')) {
-            $this->line((string) json_encode($report->toArray(), JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES));
+            $this->line((string) json_encode($report->toArray(), JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | Report::JSON_OPTIONS));
         } else {
             $this->table(
                 ['Check', 'Status', 'Duration', 'Message'],

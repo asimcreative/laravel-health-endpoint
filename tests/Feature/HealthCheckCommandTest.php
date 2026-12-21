@@ -69,6 +69,17 @@ final class HealthCheckCommandTest extends TestCase
         $this->assertSame(['database', 'cache'], array_keys($report['checks']));
     }
 
+    public function test_json_option_prints_a_report_when_a_message_is_not_utf8(): void
+    {
+        $this->app->make(HealthChecker::class)->register('legacy', fn () => CheckResult::failed("f\xFCr"));
+
+        $exitCode = Artisan::call('health:check', ['--json' => true]);
+        $report = json_decode(Artisan::output(), true);
+
+        $this->assertSame(1, $exitCode);
+        $this->assertSame("f\u{FFFD}r", $report['checks']['legacy']['message']);
+    }
+
     public function test_command_ignores_the_result_cache(): void
     {
         $this->app['config']->set('health.cache.ttl', 60);
