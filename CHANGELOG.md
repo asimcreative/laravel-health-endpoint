@@ -7,6 +7,7 @@ All notable changes to this package are documented in this file. The format foll
 ### Fixed
 
 - The cache and storage checks now catch errors per store and per disk, like the database check. An unreachable or undefined cache store (or an undefined disk) is reported by name in the `stores`/`disks` details and the other stores and disks are still checked, instead of the whole check failing with only "Check threw ...".
+- The scheduled `health:heartbeat` command now also runs in maintenance mode. Laravel skipped it during `php artisan down`, so the scheduler check failed after every deployment longer than `max_age_minutes` until the next scheduler run.
 
 ## 1.0.1 - 2026-12-16
 

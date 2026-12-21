@@ -66,6 +66,20 @@ final class ServiceProviderTest extends TestCase
         $this->assertSame('* * * * *', $events->first()->expression);
     }
 
+    public function test_heartbeat_keeps_running_in_maintenance_mode(): void
+    {
+        $event = collect($this->app->make(Schedule::class)->events())
+            ->first(fn (Event $event): bool => str_contains((string) $event->command, 'health:heartbeat'));
+
+        $this->artisan('down')->assertSuccessful();
+
+        try {
+            $this->assertTrue($event->isDue($this->app));
+        } finally {
+            $this->artisan('up')->assertSuccessful();
+        }
+    }
+
     public function test_heartbeat_scheduling_can_be_turned_off(): void
     {
         $this->app['config']->set('health.scheduler.schedule', false);

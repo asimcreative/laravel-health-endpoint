@@ -135,7 +135,7 @@ Every group key becomes a route: `/health/{group}`. `/health` always runs every 
 
 ### Scheduler heartbeat
 
-When `scheduler.schedule` is `true` (the default) the package adds `health:heartbeat` to your schedule, running every minute. Each run stores the current timestamp in the cache. Enable the `scheduler` check and it fails if the timestamp is missing or stale, which almost always means the `* * * * * php artisan schedule:run` cron entry is missing.
+When `scheduler.schedule` is `true` (the default) the package adds `health:heartbeat` to your schedule, running every minute. Each run stores the current timestamp in the cache. Enable the `scheduler` check and it fails if the timestamp is missing or stale, which almost always means the `* * * * * php artisan schedule:run` cron entry is missing. The heartbeat also runs during `php artisan down`, so the check does not fail in the first minute after `php artisan up`.
 
 Use a cache store shared by every server (redis, database, memcached). With `file` or `array`, each machine only sees its own heartbeat.
 
